@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Essay Quest — Juego educativo</title>
+<style>
+:root{
+  --bg:#0f1724;
+  --card:#0b1220;
+  --accent:#7c3aed;
+  --accent-2:#06b6d4;
+  --muted:#9aa4b2;
+  --success:#10b981;
+  --danger:#ef4444;
+  --glass: rgba(255,255,255,0.04);
+  --glass-2: rgba(255,255,255,0.02);
+}
+*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,#071422 0%, #081026 60%);color:#e6eef6}
+.app{max-width:1100px;margin:28px auto;padding:24px;display:grid;grid-template-columns:340px 1fr;gap:24px}
+.sidebar{background:linear-gradient(180deg,var(--card),rgba(9,12,20,0.8));border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.6);position:relative;overflow:hidden}
+.brand{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.subtitle{color:var(--muted);font-size:13px;margin-top:4px}
+.stats{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--glass);border-radius:10px}
+.stat strong{font-size:16px}
+.controls{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.btn{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:white;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer;box-shadow:0 6px 20px rgba(124,58,237,0.18);transition:transform .14s ease}
+.btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);box-shadow:none}
+.level-badge{display:inline-block;background:var(--glass);padding:6px 10px;border-radius:999px;font-weight:700;color:var(--accent)}
+.main{min-height:600px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:14px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.6);overflow:hidden}
+.header-main{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.header-main h1{margin:0;font-size:20px}
+.header-main .sub{color:var(--muted);font-size:13px}
+.stage{background:linear-gradient(180deg,var(--glass),var(--glass-2));border-radius:12px;padding:16px;margin-bottom:14px;min-height:120px;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;position:relative;overflow:hidden}
+.task-title{font-size:18px;font-weight:700}
+.task-desc{color:var(--muted);font-size:14px;text-align:center}
+.timer{position:absolute;top:14px;right:14px;background:rgba(0,0,0,0.35);padding:8px 12px;border-radius:999px;font-weight:700;color:var(--accent-2)}
+.progress{height:10px;background:rgba(255,255,255,0.04);border-radius:999px;overflow:hidden;width:100%}
+.progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0%}
+.puzzle-area{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;width:100%}
+.card{background:linear-gradient(180deg,#081422,rgba(255,255,255,0.01));padding:14px;border-radius:12px;min-width:180px;box-shadow:0 6px 18px rgba(3,8,22,0.6);color:#dbe9ff}
+.card h3{margin:0;font-size:16px}
+.card p{color:var(--muted);font-size:14px;margin-top:8px}
+.row{display:flex;gap:12px;align-items:center}
+.draggable{cursor:grab}
+.dropzone{min-height:120px;background:rgba(255,255,255,0.02);border:2px dashed rgba(255,255,255,0.03);padding:12px;border-radius:10px;flex:1;display:flex;flex-direction:column;gap:10px}
+.draggable{background:linear-gradient(150deg,#081a2a,#071022);padding:10px;border-radius:10px}
+.choice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;width:100%}
+.choice{padding:14px;border-radius:10px;background:linear-gradient(180deg,#071124,#071223);cursor:pointer;border:1px solid rgba(255,255,255,0.03);font-weight:600;min-height:72px;display:flex;align-items:center;justify-content:center}
+.choice.correct{outline:3px solid rgba(16,185,129,0.12);box-shadow:0 8px 30px rgba(16,185,129,0.06)}
+.choice.wrong{outline:3px solid rgba(239,68,68,0.08);box-shadow:0 8px 30px rgba(239,68,68,0.04)}
+.feedback{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);color:var(--muted)}
+.score{font-size:20px;font-weight:800;color:var(--accent)}
+.small{font-size:13px;color:var(--muted)}
+.footer-actions{display:flex;gap:10px;align-items:center}
+.hint{background:transparent;border:1px dashed rgba(255,255,255,0.06);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:#071021;padding:12px 18px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);box-shadow:0 8px 30px rgba(2,6,23,0.6);color:#e6eef6;font-weight:700;display:none}
+.levelup{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(0);background:linear-gradient(135deg,#0f1724,#071022);padding:28px;border-radius:12px;border:2px solid rgba(124,58,237,0.16);text-align:center;z-index:50;color:var(--accent);box-shadow:0 18px 60px rgba(2,6,23,0.7)}
+.levelup.show{animation:pop .6s ease forwards}
+@keyframes pop{to{transform:translate(-50%,-50%) scale(1)}}
+@media (max-width:980px){.app{grid-template-columns:1fr;padding:12px}.sidebar{order:2}.main{order:1}.info-item img{width:100%;height:200px}.info-item.reverse{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo" src="portada.webp"></div>
+      <div>
+        <div class="title">Juego del Ensayo</div>
+        <div class="subtitle">Aprende sobre ensayos mientras juegas</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div>Nivel</div><div class="level-badge" id="level">1</div></div>
+      <div class="stat"><div>Puntuación</div><div class="score" id="score">0</div></div>
+      <div class="stat"><div>Vidas</div><div id="lives">3</div></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="startBtn">Iniciar partida</button>
+      <button class="btn secondary" id="restartBtn">Reiniciar</button>
+      <div class="small">Mecánicas incluidas</div>
+      <div class="small">1) Identifica la tesis<br>2) Ordena párrafos (arrastrar)<br>3) Refinamiento rápido (elección)</div>
+      <div style="height:8px"></div>
+      <div class="small">Usa <span class="hint" id="hintBtn">pistas</span> si necesitas</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="header-main">
+      <div>
+        <h1>Juego del Ensayo</h1>
+        <div class="sub">Completa tareas para crear un ensayo sólido</div>
+      </div>
+      <div>
+        <div class="small">Progreso</div>
+        <div class="progress" style="width:220px"><i id="progressBar"></i></div>
+      </div>
+    </div>
+
+    <section class="stage" id="stage">
+      <div class="timer" id="timer">--</div>
+      <div class="task-title" id="taskTitle">Pulsa "Iniciar partida" para jugar</div>
+      <div class="task-desc" id="taskDesc">Cada nivel tiene tres pruebas: identificar tesis, ordenar párrafos y elegir la mejor frase. Supera los tres para subir de nivel.</div>
+      <div id="taskArea"></div>
+    </section>
+
+    <div class="footer-actions">
+      <div class="small">Nivel actual: <span id="levelText">1</span></div>
+      <div style="flex:1"></div>
+      <div class="small">Tiempo total: <span id="totalTime">0s</span></div>
+    </div>
+  </main>
+</div>
+
+<div class="levelup" id="levelup">
+  <div style="font-size:28px;font-weight:900">¡Nivel completado!</div>
+  <div style="margin-top:10px" id="levelupText"></div>
+  <div style="margin-top:14px"><button class="btn" id="continueBtn">Continuar</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = [
+  {
+    thesis:"La educación en línea amplía el acceso al conocimiento, pero requiere diseño pedagógico cuidadoso.",
+    paragraphs:[
+      "Un diseño pedagógico pobre puede reducir la interacción y la retención del estudiante.",
+      "La educación en línea permite flexibilidad geográfica y horaria para millones de personas.",
+      "Herramientas interactivas y tutores pueden compensar la falta de presencialidad y mantener la calidad."
+    ],
+    choices:[
+      "La educación en línea elimina por completo las barreras al aprendizaje.",
+      "La educación en línea amplía el acceso al conocimiento, pero requiere diseño pedagógico cuidadoso.",
+      "La educación en línea es inferior y no debería usarse."
+    ]
+  },
+  {
+    thesis:"La lectura crítica fortalece la capacidad de argumentar y evita la desinformación.",
+    paragraphs:[
+      "La desinformación prospera cuando no se contrastan fuentes y no se analiza la veracidad.",
+      "Leer críticamente implica cuestionar la autoría, la evidencia y las intenciones del texto.",
+      "Las habilidades de lectura crítica mejoran el debate y la toma de decisiones informadas."
+    ],
+    choices:[
+      "Leer críticamente es una pérdida de tiempo.",
+      "La lectura crítica fortalece la capacidad de argumentar y evita la desinformación.",
+      "Leer todo sin cuestionar garantiza conocimiento verdadero."
+    ]
+  },
+  {
+    thesis:"La planificación estructurada de un ensayo facilita la claridad y cohesión en la exposición de ideas.",
+    paragraphs:[
+      "Un plan claro guía la selección de evidencia y evita repeticiones innecesarias.",
+      "La cohesión entre párrafos se logra con transiciones y una secuencia lógica de ideas.",
+      "Antes de escribir, establecer la tesis y los puntos principales ayuda a mantener el enfoque."
+    ],
+    choices:[
+      "La planificación no importa si se tiene talento natural para escribir.",
+      "La planificación estructurada de un ensayo facilita la claridad y cohesión en la exposición de ideas.",
+      "Escribir sin pensar es la mejor forma de creatividad."
+    ]
+  }
+];
+
+let level = 1;
+let score = 0;
+let lives = 3;
+let currentStage = 0;
+let running = false;
+let timerInterval = null;
+let taskStart = 0;
+let levelIndex = 0;
+let totalElapsed = 0;
+
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const hintBtn = document.getElementById('hintBtn');
+const taskTitle = document.getElementById('taskTitle');
+const taskDesc = document.getElementById('taskDesc');
+const taskArea = document.getElementById('taskArea');
+const timerEl = document.getElementById('timer');
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const levelText = document.getElementById('levelText');
+const livesEl = document.getElementById('lives');
+const progressBar = document.getElementById('progressBar');
+const levelup = document.getElementById('levelup');
+const levelupText = document.getElementById('levelupText');
+const continueBtn = document.getElementById('continueBtn');
+const toast = document.getElementById('toast');
+const totalTimeEl = document.getElementById('totalTime');
+
+function showToast(txt, ms=2000){
+  toast.textContent = txt;
+  toast.style.display='block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>{toast.style.display='none'},ms);
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function updateHUD(){
+  scoreEl.textContent = score;
+  levelEl.textContent = level;
+  levelText.textContent = level;
+  livesEl.textContent = lives;
+  const prog = Math.min(100, Math.round(((level-1)+ (currentStage/3))/ (DATA.length) *100));
+  progressBar.style.width = prog + '%';
+  totalTimeEl.textContent = `${Math.round(totalElapsed)}s`;
+}
+
+function startGame(){
+  if(running) return;
+  running = true;
+  level = 1;
+  score = 0;
+  lives = 3;
+  levelIndex = 0;
+  currentStage = 0;
+  totalElapsed = 0;
+  updateHUD();
+  nextTask();
+}
+
+function restartGame(){
+  running = false;
+  clearInterval(timerInterval);
+  taskArea.innerHTML = '';
+  taskTitle.textContent = 'Partida reiniciada';
+  taskDesc.textContent = 'Pulsa "Iniciar partida" para comenzar de nuevo';
+  timerEl.textContent = '--';
+  showToast('Partida reiniciada');
+  levelup.classList.remove('show');
+  updateHUD();
+}
+
+function setTimer(seconds, onTick, onDone){
+  clearInterval(timerInterval);
+  let remaining = seconds;
+  timerEl.textContent = `${remaining}s`;
+  timerInterval = setInterval(()=>{
+    remaining-=1;
+    timerEl.textContent = `${remaining}s`;
+    onTick && onTick(remaining);
+    if(remaining<=0){
+      clearInterval(timerInterval);
+      onDone && onDone();
+    }
+  },1000);
+}
+
+function nextTask(){
+  if(levelIndex >= DATA.length){
+    showToast('¡Has completado todos los niveles! Reinicia para jugar otra vez.',4000);
+    running=false;
+    return;
+  }
+  currentStage = 0;
+  loadStage();
+  updateHUD();
+}
+
+function loadStage(){
+  taskArea.innerHTML = '';
+  const item = DATA[levelIndex];
+  runIdentifyThesis(item);
+}
+
+function runIdentifyThesis(item){
+  taskTitle.textContent = `Nivel ${level} — Tarea 1: Identificar la tesis`;
+  taskDesc.textContent = 'Elige la frase que funcione como tesis central del texto.';
+  const container = document.createElement('div');
+  container.className = 'puzzle-area';
+  const card = document.createElement('div');
+  card.className = 'card';
+  const h = document.createElement('h3');
+  h.textContent = 'Lee con atención';
+  const p = document.createElement('p');
+  p.textContent = 'Observa las opciones y selecciona la que mejor podría ser la tesis del texto.';
+  card.appendChild(h);
+  card.appendChild(p);
+  container.appendChild(card);
+  const choicesDiv = document.createElement('div');
+  choicesDiv.className = 'choice-grid';
+  const opts = shuffle([...item.choices]);
+  opts.forEach(opt=>{
+    const c = document.createElement('div');
+    c.className = 'choice';
+    c.textContent = opt;
+    c.addEventListener('click',()=>handleChoice(c,opt,item.thesis));
+    choicesDiv.appendChild(c);
+  });
+  container.appendChild(choicesDiv);
+  taskArea.appendChild(container);
+  setTimer(25, null, ()=>{handleTimeout()});
+  taskStart = performance.now();
+}
+
+function handleChoice(el, val, correct){
+  clearInterval(timerInterval);
+  const dt = (performance.now()-taskStart)/1000;
+  if(val===correct){
+    score+=150;
+    showToast('+150 pts');
+    proceedStage();
+  } else {
+    lives-=1;
+    el.classList.add('wrong');
+    showToast('Incorrecto -1 vida',1400);
+    score = Math.max(0, score-40);
+    updateHUD();
+    setTimeout(()=>{if(lives<=0){gameOver()}else{proceedStage(false)}},900);
+  }
+}
+
+function handleTimeout(){
+  lives-=1;
+  score = Math.max(0, score-20);
+  showToast('Se acabó el tiempo -1 vida');
+  updateHUD();
+  setTimeout(()=>{if(lives<=0)gameOver();else proceedStage(false)},800);
+}
+
+function proceedStage(success=true){
+  currentStage++;
+  updateHUD();
+  if(currentStage===1){
+    runOrderParagraphs(DATA[levelIndex]);
+  } else if(currentStage===2){
+    runRefinement(DATA[levelIndex]);
+  } else {
+    levelIndex++;
+    level++;
+    totalElapsed += (performance.now()-taskStart)/1000;
+    showLevelUp();
+  }
+}
+
+function runOrderParagraphs(item){
+  taskTitle.textContent = `Nivel ${level} — Tarea 2: Ordena los párrafos`;
+  taskDesc.textContent = 'Arrastra los párrafos para formar una secuencia lógica que apoye la tesis.';
+  taskArea.innerHTML = '';
+  const container = document.createElement('div');
+  container.className = 'puzzle-area';
+  const left = document.createElement('div');
+  left.className = 'dropzone';
+  left.textContent = 'Arrastra aquí en orden';
+  const right = document.createElement('div');
+  right.style.flex='0 0 360px';
+  const infoCard = document.createElement('div');
+  infoCard.className='card';
+  const h = document.createElement('h3');
+  h.textContent='Párrafos desordenados';
+  const list = document.createElement('div');
+  list.style.display='flex';
+  list.style.flexDirection='column';
+  list.style.gap='8px';
+  const items = shuffle(item.paragraphs.map((t,i)=>({t,i})));
+  items.forEach(obj=>{
+    const d = document.createElement('div');
+    d.className='draggable';
+    d.draggable=true;
+    d.textContent = obj.t;
+    d.style.padding='10px';
+    d.style.borderRadius='8px';
+    d.style.background='linear-gradient(180deg,#061225,#071426)';
+    d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',obj.i)});
+    list.appendChild(d);
+  });
+  right.appendChild(infoCard);
+  infoCard.appendChild(h);
+  infoCard.appendChild(list);
+  container.appendChild(left);
+  container.appendChild(right);
+  left.addEventListener('dragover',e=>e.preventDefault());
+  left.addEventListener('drop',e=>{
+    e.preventDefault();
+    const idx = e.dataTransfer.getData('text/plain');
+    const para = item.paragraphs[idx];
+    const node = document.createElement('div');
+    node.className='draggable';
+    node.textContent=para;
+    node.style.padding='10px';
+    node.style.borderRadius='8px';
+    node.style.background='linear-gradient(180deg,#06202a,#05202b)';
+    left.appendChild(node);
+    const remaining = right.querySelectorAll('.draggable');
+    if(remaining.length===0 || left.children.length===item.paragraphs.length+0){
+    }
+  });
+  taskArea.appendChild(container);
+  const checkBtn = document.createElement('button');
+  checkBtn.className='btn';
+  checkBtn.textContent='Comprobar orden';
+  checkBtn.addEventListener('click',()=>{
+    const placed = Array.from(left.children).filter(n=>n.classList.contains('draggable')).map(n=>n.textContent.trim());
+    if(placed.length !== item.paragraphs.length){
+      showToast('Coloca todos los párrafos antes de comprobar');
+      return;
+    }
+    const correct = item.paragraphs;
+    let scoreAdd = 0;
+    for(let i=0;i<correct.length;i++){
+      if(placed[i]===correct[i]) scoreAdd+=80;
+    }
+    if(scoreAdd === correct.length*80){
+      score += scoreAdd;
+      showToast('Orden perfecto +' + scoreAdd);
+      proceedStage();
+    } else {
+      score += scoreAdd;
+      lives--;
+      showToast('Parcial: +' + scoreAdd + ' -1 vida');
+      updateHUD();
+      setTimeout(()=>{if(lives<=0)gameOver();else proceedStage()},900);
+    }
+  });
+  container.appendChild(checkBtn);
+  setTimer(50, null, ()=>{handleTimeout()});
+  taskStart = performance.now();
+}
+
+function runRefinement(item){
+  taskTitle.textContent = `Nivel ${level} — Tarea 3: Refinamiento rápido`;
+  taskDesc.textContent = 'Elige la frase que mejora la claridad o la fuerza del argumento.';
+  taskArea.innerHTML = '';
+  const container = document.createElement('div');
+  container.className='puzzle-area';
+  const promptCard = document.createElement('div');
+  promptCard.className='card';
+  const h = document.createElement('h3');
+  h.textContent='Mejora una oración';
+  const p = document.createElement('p');
+  p.textContent='Selecciona la variante más clara o precisa para fortalecer el ensayo.';
+  promptCard.appendChild(h);
+  promptCard.appendChild(p);
+  container.appendChild(promptCard);
+  const grid = document.createElement('div');
+  grid.className='choice-grid';
+  const base = shuffle([
+    `Para reforzar la tesis, se necesita evidencia específica y transiciones claras.`,
+    `El autor debe expandir con ejemplos concretos y conectar mejor las ideas.`,
+    `La tesis es suficiente y no necesita más desarrollo.`
+  ]);
+  base.forEach(b=>{
+    const c = document.createElement('div');
+    c.className='choice';
+    c.textContent=b;
+    c.addEventListener('click',()=>handleRefChoice(c,b,item.thesis));
+    grid.appendChild(c);
+  });
+  container.appendChild(grid);
+  taskArea.appendChild(container);
+  setTimer(22,null,()=>{handleTimeout()});
+  taskStart = performance.now();
+}
+
+function handleRefChoice(el, val, thesis){
+  clearInterval(timerInterval);
+  const good = val.includes('evidencia') || val.includes('ejemplos');
+  if(good){
+    score += 120;
+    showToast('+120 pts');
+    proceedStage();
+  } else {
+    lives-=1;
+    score = Math.max(0, score-30);
+    el.classList.add('wrong');
+    showToast('No es la mejor opción -1 vida');
+    updateHUD();
+    setTimeout(()=>{if(lives<=0)gameOver();else proceedStage(false)},900);
+  }
+}
+
+function showLevelUp(){
+  levelupText.textContent = `Has alcanzado el nivel ${level}. Puntos: ${score}`;
+  levelup.classList.add('show');
+  updateHUD();
+}
+
+continueBtn.addEventListener('click',()=>{
+  levelup.classList.remove('show');
+  if(levelIndex < DATA.length) loadStage(); else {taskTitle.textContent='Juego finalizado'; taskDesc.textContent='No hay más niveles.'}
+});
+
+startBtn.addEventListener('click',()=>{startGame()});
+restartBtn.addEventListener('click',()=>{restartGame()});
+hintBtn.addEventListener('click',()=>{showHint()});
+
+function showHint(){
+  if(!running) { showToast('Inicia la partida para usar pistas'); return; }
+  if(score < 50){ showToast('Necesitas 50 puntos para usar pista'); return; }
+  score -= 50;
+  updateHUD();
+  showToast('Pista aplicada -50 pts',1400);
+  const current = document.getElementById('taskArea');
+  current.style.boxShadow = 'inset 0 0 40px rgba(124,58,237,0.08)';
+  setTimeout(()=>{current.style.boxShadow='none'},1400);
+}
+
+function gameOver(){
+  running=false;
+  clearInterval(timerInterval);
+  taskArea.innerHTML = '';
+  taskTitle.textContent = 'Game Over';
+  taskDesc.textContent = 'Has perdido todas las vidas. Reinicia para intentarlo de nuevo.';
+  showToast('Game Over',2500);
+  updateHUD();
+}
+
+updateHUD();
+</script>
+</body>
+</html>
